@@ -1,0 +1,7 @@
+{
+  "rust-analyzer.server.path": "rust-analyzer",
+  "rust-analyzer.cargo.extraEnv": {
+    "RUSTUP_TOOLCHAIN": ""
+  },
+  "rust-analyzer.check.overrideCommand": null
+}
