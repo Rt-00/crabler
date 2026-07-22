@@ -43,27 +43,100 @@ database without coordination.
 Rust (tokio, axum, sqlx, syn), Python (polars, networkx, psycopg),
 PostgreSQL, TypeScript (React, Vite, d3-force), Nix.
 
-## Running
+## Getting started
 
-Requires Nix with flakes enabled.
+Requires Nix with flakes enabled and a container runtime for Postgres.
 
 ```bash
-nix develop
-podman-compose up -d
+nix develop            # rust, python/uv, node, sqlx-cli
+podman-compose up -d   # postgres, prometheus, grafana
 sqlx migrate run
+```
 
+`DATABASE_URL` is set by the dev shell; every binary also accepts it as
+a flag.
+
+## Usage
+
+The pipeline is four stages. Each one is idempotent and resumable —
+interrupt it and run it again, it picks up where it left off.
+
+### 1. Crawl the registry
+
+```bash
+# ingest metadata for the 3,000 most-downloaded crates
 cargo run -p crabler-crawler -- index --limit 3000
+
+# or full registry coverage via the crates.io db-dump
+cargo run -p crabler-crawler -- index --full
+
+# queue every known version, then download the tarballs
 cargo run -p crabler-crawler -- enqueue
 cargo run -p crabler-crawler -- download
+```
 
+Downloads are rate-limited and parallel; tune with `--rate-limit`
+(requests/s, default 20) and `--concurrency` (in-flight requests,
+default 16). Blobs land under `./data/blobs` (`--blob-root` or
+`CRABLER_BLOB_ROOT` to change). `download --max-batches N` stops after
+N batches instead of draining the queue — useful for a bounded test
+run.
+
+### 2. Analyze the source
+
+```bash
 cargo run -p crabler-analyzer -- enqueue
 cargo run -p crabler-analyzer -- run
-
-cd python && uv run crabler-etl run-all
-
-cargo run -p crabler-api &
-cd web && npm run dev
 ```
+
+Analysis is CPU-bound and defaults to one worker per core
+(`--parallelism` to override). Multiple analyzer processes can run
+against the same database.
+
+### 3. Resolve the graph
+
+```bash
+cd python
+uv run crabler-etl run-all      # resolve-deps + refresh, in order
+```
+
+Or the individual steps and reports:
+
+```bash
+uv run crabler-etl resolve-deps          # textual dep names -> edges
+uv run crabler-etl refresh               # materialized views
+uv run crabler-etl centrality --top 30   # PageRank ranking
+uv run crabler-etl cycles --limit 20     # dependency cycles
+```
+
+### 4. Query the results
+
+```bash
+cargo run -p crabler-api        # listens on 0.0.0.0:3000 (--bind / CRABLER_BIND)
+cd web && npm run dev           # interactive graph UI on :5173
+```
+
+| endpoint | description |
+|---|---|
+| `GET /api/stats` | corpus-wide totals |
+| `GET /api/crates` | list crates — `q` (name filter), `sort` (`dependents`, `loc`, `unsafe`, `name`), `limit`, `offset` |
+| `GET /api/crates/{name}` | metrics for one crate |
+| `GET /api/crates/{name}/dependencies` | outgoing edges |
+| `GET /api/crates/{name}/dependents` | incoming edges |
+| `GET /api/graph/{name}` | neighborhood subgraph — `depth` (default 2) |
+| `GET /health` | liveness |
+| `GET /metrics` | Prometheus |
+
+```bash
+# the ten most unsafe-dense crates in the corpus
+curl 'localhost:3000/api/crates?sort=unsafe&limit=10'
+
+# what sits two hops around serde
+curl 'localhost:3000/api/graph/serde?depth=2'
+```
+
+The database is also meant to be queried directly — see [Sample
+findings](#sample-findings).
 
 ## Design notes
 
