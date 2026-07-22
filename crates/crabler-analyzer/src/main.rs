@@ -35,7 +35,12 @@ struct Args {
 #[derive(clap::Subcommand, Debug)]
 enum Command {
     Enqueue,
-    Run,
+    Run {
+        #[arg(long, default_value_t = 200)]
+        batch_size: i64,
+        #[arg(long)]
+        max_batches: Option<usize>,
+    },
 }
 
 mod extract;
@@ -62,8 +67,11 @@ async fn main() -> Result<()> {
             let n = store::enqueue_all(&pool).await?;
             tracing::info!(enqueued = n, "analysis queue populated");
         }
-        Command::Run => {
-            run(&pool, args.batch_size, args.max_batches, parallelism).await?;
+        Command::Run {
+            batch_size,
+            max_batches,
+        } => {
+            run(&pool, batch_size, max_batches, parallelism).await?;
         }
     }
 

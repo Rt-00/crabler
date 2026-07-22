@@ -24,10 +24,6 @@ struct Args {
     #[arg(long, default_value_t = 16)]
     concurrency: usize,
 
-    /// Limita quantos crates processar. Útil para desenvolvimento.
-    #[arg(long)]
-    limit: Option<usize>,
-
     #[arg(long, default_value = "./data/blobs", env = "CRABLER_BLOB_ROOT")]
     blob_root: PathBuf,
 

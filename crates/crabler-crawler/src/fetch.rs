@@ -76,7 +76,7 @@ pub async fn fetch_crate_names(client: &Client, limit: Option<usize>) -> Result<
         }
 
         if let Some(l) = limit {
-            if names.len() >= 1 {
+            if names.len() >= l {
                 names.truncate(l);
                 break;
             }
