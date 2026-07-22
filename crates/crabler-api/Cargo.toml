@@ -20,3 +20,5 @@ tower = "0.5"
 tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip"] }
 clap = { version = "4", features = ["derive", "env"] }
 utoipa = { version = "5", features = ["axum_extras", "chrono"] }
+metrics = "0.24"
+metrics-exporter-prometheus = { version = "0.16", default-features = false }

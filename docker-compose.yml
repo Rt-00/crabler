@@ -23,5 +23,27 @@ services:
       timeout: 3s
       retries: 10
 
+  prometheus:
+    image: docker.io/prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+
+  grafana:
+    image: docker.io/grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_SECURITY_ADMIN_PASSWORD: crabler
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./ops/grafana:/etc/grafana/provisioning:ro
+
 volumes:
   crabler-pgdata:
+  grafana-data:

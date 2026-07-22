@@ -1,0 +1,133 @@
+name: ci
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  DATABASE_URL: postgres://crabler:crabler@localhost:5432/crabler
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: crabler
+          POSTGRES_PASSWORD: crabler
+          POSTGRES_DB: crabler
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      # Cache antes de qualquer build: restaurar o registry e o target
+      # corta o tempo de CI em ordem de magnitude para um workspace
+      # com esta árvore de dependências.
+      - uses: Swatinem/rust-cache@v2
+
+      - name: fmt
+        run: cargo fmt --all --check
+
+      - name: clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: migrations
+        run: |
+          cargo install sqlx-cli --no-default-features --features postgres,rustls
+          sqlx migrate run
+
+      - name: test
+        run: cargo test --workspace
+
+      - name: build release
+        run: cargo build --workspace --release
+
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: crabler
+          POSTGRES_PASSWORD: crabler
+          POSTGRES_DB: crabler
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: python
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: sync
+        run: uv sync --all-extras
+
+      - name: ruff
+        run: uv run ruff check src tests
+
+      - name: mypy
+        run: uv run mypy src
+
+      # Os testes de ETL validam invariantes sobre dados. Sem schema
+      # não há o que validar, então as migrations rodam antes.
+      - name: migrations
+        working-directory: .
+        run: |
+          curl -L https://github.com/launchbadge/sqlx/releases/latest/download/sqlx-cli-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./sqlx migrate run
+
+      - name: pytest
+        run: uv run pytest -v
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: "experimental-features = nix-command flakes"
+      # Valida que o flake ainda avalia. Um flake quebrado invalida a
+      # promessa de reprodutibilidade do projeto inteiro.
+      - run: nix flake check --no-build

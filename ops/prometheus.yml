@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: crabler-api
+    # host.containers.internal é o equivalente Podman de
+    # host.docker.internal — a API roda no host, não em container.
+    static_configs:
+      - targets: ["host.containers.internal:3000"]

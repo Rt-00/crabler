@@ -1,6 +1,7 @@
 mod error;
 mod models;
 mod routes;
+mod metrics;
 
 use anyhow::Result;
 use clap::Parser;
@@ -33,7 +34,8 @@ async fn main() -> Result<()> {
         .connect(&args.database_url)
         .await?;
 
-    let app = routes::router(pool);
+    let metrics_handle = metrics::install()?;
+    let app = routes::router(pool, metrics_handle);
     let listener = tokio::net::TcpListener::bind(&args.bind).await?;
 
     tracing::info!(bind = %args.bind, "api listening");

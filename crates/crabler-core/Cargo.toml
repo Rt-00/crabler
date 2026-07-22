@@ -9,3 +9,4 @@ serde_json.workspace = true
 thiserror.workspace = true
 sqlx.workspace = true
 reqwest.workspace = true
+metrics.workspace = true
