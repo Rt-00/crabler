@@ -66,7 +66,7 @@ pub async fn fetch_all_create_names(client: &Client, limit: Option<usize>) -> Re
             }
 
             if let Some(l) = limit {
-                if names.len() >= 1 {
+                if !names.is_empty() {
                     names.truncate(l);
                     break;
                 }
