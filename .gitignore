@@ -1,0 +1,17 @@
+# Rust
+/target
+**/*.rs.bk
+
+# Nix / direnv
+.direnv/
+result
+result-*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Env
+.env
+.env.local
