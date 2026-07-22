@@ -15,7 +15,6 @@ use reqwest::{Client, StatusCode};
 use sqlx::PgPool;
 
 const SPARSE_INDEX: &str = "https://index.crates.io";
-const NAMES_URL: &str = "https://static.crates.io/db-dump.tar.gz";
 const USER_AGENT: &str = "crabler/0.1 (research crawler; https://github.com/rt-00/crabler)";
 
 #[derive(Debug, Default)]
