@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: docker.io/postgres:16-alpine
+    environment:
+      POSTGRES_USER: crabler
+      POSTGRES_PASSWORD: crabler
+      POSTGRES_DB: crabler
+    ports:
+      - "5433:5432"
+    volumes:
+      - crabler-pgdata:/var/lib/postgresql/data
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "work_mem=32MB"
+      - "-c"
+      - "max_wal_size=4GB"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crabler -d crabler"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  crabler-pgdata:
