@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Tema dark com acento ferruginoso — o crate do Rust é laranja-óxido,
+   e o projeto inteiro é sobre o ecossistema Rust. */
+@theme {
+  --color-rust-50: #fdf5f0;
+  --color-rust-300: #e8a887;
+  --color-rust-500: #d1653a;
+  --color-rust-600: #b8532c;
+
+  --color-ink-900: #0d1117;
+  --color-ink-800: #161b22;
+  --color-ink-700: #21262d;
+  --color-ink-600: #30363d;
+  --color-ink-400: #6e7681;
+  --color-ink-200: #b1bac4;
+  --color-ink-100: #e6edf3;
+
+  --color-danger-400: #f0883e;
+
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-ink-900 text-ink-100 antialiased;
+  }
+}

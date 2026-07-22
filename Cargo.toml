@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "crates/crabler-core",
     "crates/crabler-crawler",
-    "crates/crabler-analyzer",
+    "crates/crabler-analyzer", "crates/crabler-api",
 ]
 
 [workspace.package]
