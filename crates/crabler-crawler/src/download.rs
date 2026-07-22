@@ -1,4 +1,4 @@
-use anyhow::{Result};
+use anyhow::Result;
 use futures::StreamExt;
 use reqwest::{Client, StatusCode};
 use sha2::{Digest, Sha256};

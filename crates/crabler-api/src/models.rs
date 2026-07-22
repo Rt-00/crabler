@@ -76,7 +76,6 @@ fn default_limit() -> i64 {
     50
 }
 
-
 #[derive(Debug, Deserialize)]
 pub struct SearchQuery {
     #[serde(default)]

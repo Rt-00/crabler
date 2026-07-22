@@ -1,7 +1,7 @@
 mod error;
+mod metrics;
 mod models;
 mod routes;
-mod metrics;
 
 use anyhow::Result;
 use clap::Parser;
