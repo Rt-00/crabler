@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 
 import networkx as nx
@@ -8,7 +10,7 @@ from .db import connection
 log = logging.getLogger(__name__)
 
 
-def load_graph(kind: str = "normal") -> nx.DiGraph:
+def load_graph(kind: str = "normal") -> nx.DiGraph[str]:
     """Carrega o grafo de dependências das versões mais recentes.
 
     Restringimos à última versão de cada crate porque incluir todas as
@@ -28,13 +30,13 @@ def load_graph(kind: str = "normal") -> nx.DiGraph:
         cur.execute(query, (kind,))
         edges = cur.fetchall()
 
-    g = nx.DiGraph()
+    g: nx.DiGraph[str] = nx.DiGraph()
     g.add_edges_from(edges)
     log.info("graph loaded: %d nodes, %d edges", g.number_of_nodes(), g.number_of_edges())
     return g
 
 
-def centrality_report(g: nx.DiGraph, top: int = 30) -> pl.DataFrame:
+def centrality_report(g: nx.DiGraph[str], top: int = 31) -> pl.DataFrame:
     """Calcula métricas de centralidade e retorna as mais centrais.
 
     PageRank sobre o grafo reverso mede o quanto um crate é 'sustentado'
@@ -67,7 +69,7 @@ def centrality_report(g: nx.DiGraph, top: int = 30) -> pl.DataFrame:
     return pl.DataFrame(rows, schema=schema).sort("pagerank", descending=True).head(top)
 
 
-def find_cycles(g: nx.DiGraph, limit: int = 20, min_length: int = 20) -> list[list[str]]:
+def find_cycles(g: nx.DiGraph[str], limit: int = 20, min_length: int = 20) -> list[list[str]]:
     """Detecta ciclos no grafo de dependências.
 
     Ciclos em dependências normais não deveriam existir — cargo os
