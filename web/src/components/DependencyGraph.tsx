@@ -19,23 +19,45 @@ interface SimLink {
   target: string | SimNode;
 }
 
+interface GraphState {
+  key: string;
+  data: GraphResponse;
+}
+
 const WIDTH = 560;
 const HEIGHT = 480;
 
 export function DependencyGraph({ name }: { name: string }) {
-  const [data, setData] = useState<GraphResponse | null>(null);
+  const [state, setState] = useState<GraphState | null>(null);
   const [nodes, setNodes] = useState<SimNode[]>([]);
   const [links, setLinks] = useState<SimLink[]>([]);
   const [depth, setDepth] = useState(2);
   const [hovered, setHovered] = useState<string | null>(null);
 
+  const key = `${name}:${depth}`;
+
   useEffect(() => {
-    setData(null);
+    let cancelled = false;
+
     api
       .graph(name, depth)
-      .then(setData)
-      .catch(() => setData(null));
+      .then((data) => {
+        if (!cancelled) setState({ key: `${name}:${depth}`, data });
+      })
+      .catch(() => {
+        if (!cancelled) setState(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [name, depth]);
+
+  // Estado derivado, não sincronizado: se a chave do que carregamos não
+  // bate com a atual, o dado em mãos é de outra seleção e não deve ser
+  // renderizado. Isso substitui o setData(null) síncrono e ainda cobre
+  // o caso de respostas fora de ordem.
+  const data = state?.key === key ? state.data : null;
 
   useEffect(() => {
     if (!data) return;
